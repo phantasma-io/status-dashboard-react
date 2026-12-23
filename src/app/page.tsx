@@ -113,6 +113,9 @@ function toDashboardState(data: DashboardResponse): DashboardState {
   };
 }
 export default function Home() {
+  // The browser starts with the network from the address or the storage. The load
+  // effect relies on it: with "mainnet" here it would set skipNextFetch, and the
+  // first click on another network would load nothing.
   const [selectedNetwork, setSelectedNetwork] = useState<NetworkKey>(() => {
     if (typeof window === "undefined") {
       return "mainnet";
@@ -128,12 +131,11 @@ export default function Home() {
     "loading"
   );
   const [error, setError] = useState<string | null>(null);
-  const [hasResolvedPreference, setHasResolvedPreference] = useState(() => {
-    if (typeof window === "undefined") {
-      return false;
-    }
-    return readPreferredNetwork() !== null;
-  });
+  // Turns true when the load effect has read the address and the storage. The
+  // server sees neither, so its HTML names mainnet and marks no network. The
+  // first render in the browser has to give the same HTML, or React reports an
+  // error and leaves the network button unmarked.
+  const [hasResolvedPreference, setHasResolvedPreference] = useState(false);
   const [refreshingCards, setRefreshingCards] = useState<Record<string, boolean>>({});
   const [summaryCollapsed, setSummaryCollapsed] = useState(false);
 
@@ -765,7 +767,7 @@ export default function Home() {
                 Config
               </div>
               <div className="mt-3 text-sm text-muted-foreground">
-                <div>Network: {networkLabels[selectedNetwork]}</div>
+                <div>Network: {networkLabels[hasResolvedPreference ? selectedNetwork : "mainnet"]}</div>
                 <div>Hosts: {dashboard.counts.hosts}</div>
                 <div>RPCs: {dashboard.counts.rpcs}</div>
                 <div>Explorers: {dashboard.counts.explorers}</div>
